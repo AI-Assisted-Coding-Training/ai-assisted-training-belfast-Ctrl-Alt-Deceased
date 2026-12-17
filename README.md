@@ -9,7 +9,7 @@ Emily
 
 ## Overview
 
-- **Frontend** — this repository. A static web application, deployed to GitHub Pages.
+- **Frontend** — this repository. A static web application, deployed to GitHub Pages: https://ai-assisted-coding-training.github.io/ai-assisted-training-belfast-Ctrl-Alt-Deceased/
 - **Backend** — an existing service, maintained separately. The frontend talks to it over WebSocket as described in the [API contract](docs/api-contract.md).
 - **Scope** — features, UI and behaviour are defined in the project backlog. Epics, stories and acceptance criteria are the source of truth for what the application does.
 
