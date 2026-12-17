@@ -37,7 +37,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 ## Deployment
 
-The application is built as a static site and deployed to GitHub Pages.
+The application is built as a static site and deployed to GitHub Pages. Visit the [deployed site](https://ai-assisted-coding-training.github.io/ai-assisted-training-belfast-Ctrl-Alt-Deceased/).
 
 ## How we work
 
