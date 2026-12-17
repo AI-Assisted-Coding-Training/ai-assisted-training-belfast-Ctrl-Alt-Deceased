@@ -3,65 +3,224 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coming Soon</title>
+<title>Ctrl Alt Deceased — Planning Poker, Coming Soon</title>
+<meta name="description" content="Ctrl Alt Deceased are building a Planning Poker app. Estimates to die for. Coming soon.">
 <style>
-  /* Contrast: #5C0029 on #FFC9E4 ≈ 10:1; #FFFFFF on #B8005A ≈ 6.4:1 */
-  :root { --bg:#FFC9E4; --bg2:#FF9ACB; --ink:#5C0029; --accent:#B8005A; }
+  /* Contrast: #FF8FCB on #0B0007 ≈ 10:1; #FFE3F1 on #0B0007 ≈ 17:1; #0B0007 on #FF8FCB ≈ 10:1 */
+  :root { --black:#0B0007; --panel:#1A0511; --pink:#FF8FCB; --hot:#FF4FAE; --soft:#FFE3F1; --deep:#B8005A; }
   * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
   body {
-    margin:0; min-height:100vh; display:grid; place-items:center; text-align:center;
-    background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 24px,var(--bg2) 24px,var(--bg2) 48px);
-    color:var(--ink); font-family:"Trebuchet MS",Verdana,sans-serif; padding:1rem;
+    margin:0; min-height:100vh; color:var(--soft); text-align:center; overflow-x:hidden;
+    font-family:"Trebuchet MS",Verdana,sans-serif;
+    background:
+      radial-gradient(circle at 50% 0%, #4A0E32 0%, transparent 55%),
+      radial-gradient(circle at 50% 110%, #5A0F3B 0%, transparent 45%),
+      var(--black);
   }
-  main { background:var(--bg); border:6px dashed var(--accent); border-radius:24px; padding:2rem 2.5rem; max-width:640px; box-shadow:10px 10px 0 var(--accent); }
-  h1 { font-size:clamp(2.4rem,8vw,4.5rem); margin:.5rem 0; text-transform:uppercase; letter-spacing:.05em; }
-  p { font-size:1.25rem; margin:.5rem 0 1.25rem; }
-  .badge { display:inline-block; background:var(--accent); color:#fff; padding:.5rem 1.25rem; border-radius:999px; font-weight:bold; font-size:1.1rem; }
-  .skull { width:180px; height:auto; }
-  .eye { cursor:default; }
-  #sea { position:fixed; left:-200px; bottom:12%; width:180px; transition:left 3s linear; pointer-events:none; }
+  .grid-bg { position:fixed; inset:0; z-index:-1; opacity:.18; pointer-events:none;
+    background:repeating-linear-gradient(45deg,var(--pink) 0 2px,transparent 2px 36px); }
+  header, main, footer { position:relative; z-index:1; }
+
+  /* Header */
+  .team { padding:1.2rem 1rem 0; letter-spacing:.35em; text-transform:uppercase; font-weight:bold; color:var(--pink); font-size:.9rem; }
+  .team .kbd { display:inline-block; border:2px solid var(--pink); border-radius:6px; padding:.1rem .5rem; margin:0 .15rem; letter-spacing:.1em; box-shadow:0 3px 0 var(--deep); }
+
+  /* Hero */
+  .hero { padding:1rem 1rem 0; }
+  .skull-wrap { width:min(260px,60vw); margin:0 auto; animation:float 4s ease-in-out infinite; filter:drop-shadow(0 0 18px var(--hot)); }
+  .skull-wrap svg { width:100%; height:auto; display:block; }
+  .jaw { animation:chatter 3s ease-in-out infinite; transform-origin:100px 130px; }
+  .pupil { pointer-events:none; transition:transform .08s linear; }
+  h1 { font-size:clamp(2.2rem,8vw,5rem); line-height:1.05; margin:.6rem 0 .3rem; text-transform:uppercase; letter-spacing:.04em;
+    color:var(--pink); text-shadow:0 0 14px var(--hot), 4px 4px 0 var(--deep); animation:flicker 5s infinite; }
+  h1 small { display:block; font-size:.4em; color:var(--soft); text-shadow:none; letter-spacing:.3em; margin-top:.4rem; }
+  .tagline { font-size:clamp(1.1rem,3vw,1.5rem); margin:.5rem auto 0; max-width:34ch; }
+  .rotator { display:inline-block; min-width:12ch; color:var(--pink); font-weight:bold; border-bottom:3px dashed var(--hot); }
+
+  /* Poker cards */
+  .table { margin:2rem 1rem 0; margin-inline:auto; width:calc(100% - 2rem); max-width:860px; padding:2rem 1rem 1.5rem; border:4px dashed var(--pink); border-radius:28px; background:var(--panel); box-shadow:0 0 0 6px var(--black),0 0 30px var(--hot); }
+  .table h2 { margin:0 0 .3rem; color:var(--pink); text-transform:uppercase; letter-spacing:.1em; }
+  .table p { margin:0 0 1.2rem; }
+  .hand { display:flex; justify-content:center; flex-wrap:wrap; gap:.9rem; }
+  .card { appearance:none; border:0; padding:0; background:none; cursor:pointer; width:92px; height:132px; position:relative; font:inherit; color:inherit;
+    transform:rotate(var(--tilt)); transition:transform .25s; }
+  .card:hover, .card:focus-visible { transform:rotate(0) translateY(-14px); }
+  .card:focus-visible { outline:4px solid var(--soft); outline-offset:6px; border-radius:14px; }
+  .card .inner { position:absolute; inset:0; }
+  .face { position:absolute; inset:0; border-radius:12px; display:grid; place-items:center; border:3px solid var(--black); box-shadow:0 6px 14px #000a; animation:flipIn .4s ease-out; }
+  .back { background:repeating-linear-gradient(45deg,var(--hot) 0 8px,var(--pink) 8px 16px); font-size:2.4rem; color:var(--black); }
+  .front { background:var(--pink); color:var(--black); font-size:2.6rem; font-weight:bold; display:none; }
+  .card[aria-pressed="true"] .back { display:none; }
+  .card[aria-pressed="true"] .front { display:grid; }
+  .front::before, .front::after { content:attr(data-v); position:absolute; font-size:.9rem; }
+  .front::before { top:6px; left:8px; } .front::after { bottom:6px; right:8px; transform:rotate(180deg); }
+  .reveal-btn { margin-top:1.4rem; font:inherit; font-weight:bold; font-size:1.05rem; padding:.7rem 1.6rem; border-radius:999px; border:3px solid var(--pink);
+    background:var(--pink); color:var(--black); cursor:pointer; box-shadow:0 5px 0 var(--deep); }
+  .reveal-btn:hover { background:var(--soft); }
+  .reveal-btn:active { transform:translateY(3px); box-shadow:0 2px 0 var(--deep); }
+  .reveal-btn:focus-visible { outline:4px solid var(--soft); outline-offset:4px; }
+
+  /* Graveyard */
+  .yard { position:relative; margin-top:2.5rem; padding:1rem 1rem 0; display:flex; justify-content:center; align-items:flex-end; gap:clamp(.5rem,4vw,3rem); }
+  .tomb { width:clamp(70px,16vw,130px); }
+  .tomb svg { width:100%; height:auto; display:block; }
+  .candle .flame { transform-origin:50% 100%; animation:flame .6s ease-in-out infinite alternate; }
+  .coffin { width:clamp(50px,11vw,90px); }
+  .ground { height:28px; margin-top:-2px; background:linear-gradient(var(--deep),var(--black)); border-top:4px solid var(--pink); }
+
+  /* Floating ghosts & bones */
+  .float { position:fixed; z-index:0; pointer-events:none; opacity:.85; animation:drift var(--d,14s) ease-in-out infinite alternate; }
+  .float svg { width:100%; height:auto; display:block; }
+
+  footer { padding:1.5rem 1rem 2.5rem; background:var(--black); }
+  .badge { display:inline-block; background:var(--pink); color:var(--black); padding:.5rem 1.4rem; border-radius:999px; font-weight:bold; }
+  footer p { margin:.8rem 0 0; font-size:.95rem; }
+
+  /* Easter egg */
+  #sea { position:fixed; left:-220px; bottom:12%; width:180px; transition:left 3s linear; pointer-events:none; z-index:5; }
   #sea.go { left:110vw; animation:bob 1s ease-in-out infinite; }
-  @keyframes bob { 50% { transform:translateY(-25px); } }
-  @media (prefers-reduced-motion:reduce) { #sea.go { animation:none; } }
   .sr { position:absolute; left:-9999px; }
+
+  @keyframes flipIn { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  @keyframes float { 50% { transform:translateY(-14px); } }
+  @keyframes chatter { 0%,70%,100% { transform:translateY(0); } 78% { transform:translateY(5px); } 86% { transform:translateY(0); } 92% { transform:translateY(4px); } }
+  @keyframes flicker { 0%,19%,21%,60%,62%,100% { opacity:1; } 20%,61% { opacity:.75; } }
+  @keyframes flame { from { transform:scale(1,1) rotate(-3deg); } to { transform:scale(.88,1.12) rotate(3deg); } }
+  @keyframes drift { from { transform:translate(0,0) rotate(-4deg); } to { transform:translate(40px,-40px) rotate(5deg); } }
+  @keyframes bob { 50% { transform:translateY(-25px); } }
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    #sea.go { left:110vw; }
+  }
 </style>
 </head>
 <body>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<div class="float" style="left:6%;top:22%;width:70px;--d:11s" aria-hidden="true">
+  <svg viewBox="0 0 60 70"><path d="M30 4C14 4 6 16 6 32v34l8-7 8 7 8-7 8 7 8-7 8 7V32C54 16 46 4 30 4z" fill="#FFE3F1"/><circle cx="21" cy="30" r="5" fill="#0B0007"/><circle cx="39" cy="30" r="5" fill="#0B0007"/><ellipse cx="30" cy="46" rx="6" ry="4" fill="#0B0007"/></svg>
+</div>
+<div class="float" style="right:7%;top:35%;width:56px;--d:16s" aria-hidden="true">
+  <svg viewBox="0 0 60 70"><path d="M30 4C14 4 6 16 6 32v34l8-7 8 7 8-7 8 7 8-7 8 7V32C54 16 46 4 30 4z" fill="#FF8FCB"/><circle cx="21" cy="30" r="5" fill="#0B0007"/><circle cx="39" cy="30" r="5" fill="#0B0007"/><ellipse cx="30" cy="46" rx="6" ry="4" fill="#0B0007"/></svg>
+</div>
+
+<header>
+  <div class="team" id="team">
+    <span class="kbd">Ctrl</span><span class="kbd">Alt</span> Deceased
+  </div>
+</header>
+
 <main>
-  <svg class="skull" viewBox="0 0 200 190" role="img" aria-label="Skull and crossbones">
-    <g stroke="#5C0029" stroke-width="6" stroke-linecap="round">
-      <line x1="25" y1="120" x2="175" y2="175" />
-      <line x1="175" y1="120" x2="25" y2="175" />
-    </g>
-    <g fill="#fff" stroke="#5C0029" stroke-width="5">
-      <circle cx="25" cy="120" r="9"/><circle cx="175" cy="120" r="9"/>
-      <circle cx="25" cy="175" r="9"/><circle cx="175" cy="175" r="9"/>
-      <path d="M100 5C55 5 30 35 30 70c0 25 12 40 25 48v22h90v-22c13-8 25-23 25-48 0-35-25-65-70-65z"/>
-    </g>
-    <circle id="eye" class="eye" cx="72" cy="75" r="16" fill="#B8005A"/>
-    <circle class="eye" cx="128" cy="75" r="16" fill="#B8005A"/>
-    <path d="M100 95l-9 18h18z" fill="#5C0029"/>
-    <path d="M65 128v12M82 128v12M100 128v12M118 128v12M135 128v12" stroke="#5C0029" stroke-width="4"/>
-  </svg>
-  <h1>Coming Soon</h1>
-  <p>Something wickedly pink is brewing. Ahoy, mateys — check back soon!</p>
-  <span class="badge">☠ Launching Soon ☠</span>
+  <section class="hero">
+    <div class="skull-wrap">
+      <svg viewBox="0 0 200 190" role="img" aria-label="Skull and crossbones with eyes that follow your cursor">
+        <g stroke="#FF8FCB" stroke-width="7" stroke-linecap="round">
+          <line x1="25" y1="120" x2="175" y2="178"/><line x1="175" y1="120" x2="25" y2="178"/>
+        </g>
+        <g fill="#FFE3F1" stroke="#FF8FCB" stroke-width="4">
+          <circle cx="25" cy="120" r="9"/><circle cx="175" cy="120" r="9"/>
+          <circle cx="25" cy="178" r="9"/><circle cx="175" cy="178" r="9"/>
+        </g>
+        <path d="M100 5C55 5 30 35 30 70c0 25 12 40 25 48v10h90v-10c13-8 25-23 25-48 0-35-25-65-70-65z" fill="#FFE3F1" stroke="#FF8FCB" stroke-width="5"/>
+        <circle id="eye" cx="72" cy="75" r="17" fill="#0B0007"/>
+        <circle cx="128" cy="75" r="17" fill="#0B0007"/>
+        <circle class="pupil" cx="72" cy="75" r="6" fill="#FF8FCB"/>
+        <circle class="pupil" cx="128" cy="75" r="6" fill="#FF8FCB"/>
+        <path d="M100 95l-9 18h18z" fill="#0B0007"/>
+        <g class="jaw">
+          <path d="M58 122h84v20c0 4-3 6-6 6H64c-3 0-6-2-6-6z" fill="#FFE3F1" stroke="#FF8FCB" stroke-width="4"/>
+          <path d="M72 124v22M86 124v22M100 124v22M114 124v22M128 124v22" stroke="#0B0007" stroke-width="3"/>
+        </g>
+      </svg>
+    </div>
+    <h1>Ctrl Alt Deceased <small>Presents</small></h1>
+    <p class="tagline"><strong>Planning Poker</strong> is coming soon. Vote in secret, reveal together and <span class="rotator" id="rotator">estimate to die for</span></p>
+  </section>
+
+  <section class="table" aria-labelledby="cardsHead">
+    <h2 id="cardsHead">Pick your card</h2>
+    <p>Choose a card to flip it. Or deal the whole hand at once.</p>
+    <div class="hand" id="hand"></div>
+    <button class="reveal-btn" id="reveal" type="button">Reveal all votes</button>
+  </section>
+
+  <div class="yard" aria-hidden="true">
+    <div class="tomb">
+      <svg viewBox="0 0 100 130"><path d="M12 128V50C12 22 30 6 50 6s38 16 38 44v78z" fill="#2A0A1B" stroke="#FF8FCB" stroke-width="4"/>
+        <text x="50" y="48" text-anchor="middle" font-size="20" font-weight="bold" fill="#FF8FCB" font-family="Trebuchet MS,Verdana,sans-serif">R.I.P.</text>
+        <text x="50" y="72" text-anchor="middle" font-size="11" fill="#FFE3F1" font-family="Trebuchet MS,Verdana,sans-serif">spreadsheet</text>
+        <text x="50" y="88" text-anchor="middle" font-size="11" fill="#FFE3F1" font-family="Trebuchet MS,Verdana,sans-serif">estimates</text></svg>
+    </div>
+    <div class="candle tomb" style="width:60px">
+      <svg viewBox="0 0 50 110"><g class="flame"><path d="M25 8c10 14 12 22 0 30-12-8-10-16 0-30z" fill="#FF4FAE"/><path d="M25 18c5 7 6 11 0 15-6-4-5-8 0-15z" fill="#FFE3F1"/></g>
+        <rect x="14" y="40" width="22" height="64" rx="4" fill="#FFE3F1"/><rect x="8" y="102" width="34" height="6" rx="2" fill="#FF8FCB"/></svg>
+    </div>
+    <div class="coffin">
+      <svg viewBox="0 0 80 130"><path d="M26 4h28l22 34-14 90H18L4 38z" fill="#1A0511" stroke="#FF8FCB" stroke-width="4"/><path d="M40 34v54M24 52h32" stroke="#FF8FCB" stroke-width="6" stroke-linecap="round"/></svg>
+    </div>
+    <div class="tomb">
+      <svg viewBox="0 0 100 130"><path d="M12 128V50C12 22 30 6 50 6s38 16 38 44v78z" fill="#2A0A1B" stroke="#FF8FCB" stroke-width="4"/>
+        <text x="50" y="48" text-anchor="middle" font-size="20" font-weight="bold" fill="#FF8FCB" font-family="Trebuchet MS,Verdana,sans-serif">R.I.P.</text>
+        <text x="50" y="72" text-anchor="middle" font-size="11" fill="#FFE3F1" font-family="Trebuchet MS,Verdana,sans-serif">boring</text>
+        <text x="50" y="88" text-anchor="middle" font-size="11" fill="#FFE3F1" font-family="Trebuchet MS,Verdana,sans-serif">meetings</text></svg>
+    </div>
+  </div>
+  <div class="ground" aria-hidden="true"></div>
 </main>
 
+<footer>
+  <span class="badge">&#9760; Coming Soon &#9760;</span>
+  <p>Built by the Ctrl Alt Deceased team: Alex, Lee &amp; Emily</p>
+</footer>
+
 <svg id="sea" viewBox="0 0 160 110" aria-hidden="true">
-  <g stroke="#5C0029" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <g stroke="#FF8FCB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path d="M70 48L40 20L14 40L8 62M72 55L36 48L10 72L6 96M72 62L36 78L16 100L18 108M75 68L52 96L44 108"/>
     <path d="M90 48L120 20L146 40L152 62M88 55L124 48L150 72L154 96M88 62L124 78L144 100L142 108M85 68L108 96L116 108"/>
   </g>
-  <ellipse cx="80" cy="82" rx="26" ry="24" fill="#B8005A" stroke="#5C0029" stroke-width="3"/>
-  <ellipse cx="80" cy="50" rx="18" ry="16" fill="#B8005A" stroke="#5C0029" stroke-width="3"/>
-  <path d="M72 62L68 72M88 62L92 72" stroke="#5C0029" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="74" cy="44" r="4" fill="#fff" stroke="#5C0029" stroke-width="2"/>
-  <circle cx="86" cy="44" r="4" fill="#fff" stroke="#5C0029" stroke-width="2"/>
+  <ellipse cx="80" cy="82" rx="26" ry="24" fill="#FF4FAE" stroke="#FFE3F1" stroke-width="3"/>
+  <ellipse cx="80" cy="50" rx="18" ry="16" fill="#FF4FAE" stroke="#FFE3F1" stroke-width="3"/>
+  <circle cx="74" cy="44" r="4" fill="#0B0007"/><circle cx="86" cy="44" r="4" fill="#0B0007"/>
 </svg>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
 <script>
+  // Poker hand
+  const values = ['0', '1', '2', '3', '5', '8', '13', '\u2620'];
+  const tilts = [-9, -6, -3, -1, 1, 3, 6, 9];
+  const hand = document.getElementById('hand');
+  values.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.className = 'card'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.style.setProperty('--tilt', tilts[i] + 'deg');
+    b.setAttribute('aria-label', v === '\u2620' ? 'Card: skull, I give up' : 'Card: ' + v + ' points');
+    b.innerHTML = '<span class="inner"><span class="face back" aria-hidden="true">\u2620</span><span class="face front" data-v="' + v + '" aria-hidden="true">' + v + '</span></span>';
+    b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'));
+    hand.appendChild(b);
+  });
+  const cards = [...hand.children], reveal = document.getElementById('reveal');
+  let shown = false;
+  reveal.addEventListener('click', () => {
+    shown = !shown;
+    cards.forEach((c, i) => setTimeout(() => c.setAttribute('aria-pressed', String(shown)), i * 90));
+    reveal.textContent = shown ? 'Hide votes' : 'Reveal all votes';
+  });
+
+  // Rotating tagline
+  const lines = ['estimate to die for', 'vote like your life depends on it', 'bury the bikeshedding', 'leave no story unpointed', 'rest in peace, scope creep'];
+  const rot = document.getElementById('rotator');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let li = 0;
+  if (!still) setInterval(() => { li = (li + 1) % lines.length; rot.textContent = lines[li]; }, 3000);
+
+  // Eyes follow the cursor
+  const pupils = document.querySelectorAll('.pupil');
+  if (!still) addEventListener('pointermove', e => {
+    const dx = (e.clientX / innerWidth - .5) * 2, dy = (e.clientY / innerHeight - .5) * 2;
+    pupils.forEach(p => p.style.transform = 'translate(' + dx * 7 + 'px,' + dy * 7 + 'px)');
+  });
+
   // Hidden easter egg: click the skull's left eye 3 times, or type "spider".
   const eye = document.getElementById('eye'), sea = document.getElementById('sea'), live = document.getElementById('live');
   let n = 0, typed = '';
