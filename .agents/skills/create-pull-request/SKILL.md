@@ -23,8 +23,8 @@ Turn the user's current repository changes into a focused, reviewable pull reque
    - Stage only the files for this change by name. Review the staged diff before committing.
 
 3. **Write a commit message.**
-   - Follow the repository's commit style. Keep the subject concise, descriptive, and joke-free.
-   - In the commit body, summarize the change and include one short, tasteful joke relevant to the work. Keep the joke separate from the factual summary and never let it obscure the change.
+   - Follow the repository's commit style. Keep the subject concise and descriptive.
+   - In the commit body, summarize the change and include one short, accurate fact about Christmas instead of a joke. Keep the fact separate from the change summary and never let it obscure the change. For example: "Christmas Day is observed on December 25 in many Christian communities."
    - Do not make a commit if there are no new changes to commit.
 
 4. **Create the pull request.**
