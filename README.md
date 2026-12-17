@@ -1,6 +1,11 @@
-# Planning Poker
+# Planning Poker - "Ctrl Alt Deceased"
 
 A web application for agile estimation. Team members join a shared room, vote privately on a work item, reveal the votes together and agree on an estimate.
+
+## Team Members
+Alex
+Lee 
+Emily
 
 ## Overview
 
