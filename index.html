@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ctrl Alt Deceased — Planning Poker, Coming Soon</title>
-<meta name="description" content="Ctrl Alt Deceased are building a Planning Poker app. Estimates to die for. Coming soon.">
+<title>Ctrl Alt Deceased — Planning Poker</title>
+<meta name="description" content="Planning Poker by Ctrl Alt Deceased. Vote in secret and reveal together.">
 <style>
   /* Contrast: #FF8FCB on #0B0007 ≈ 10:1; #FFE3F1 on #0B0007 ≈ 17:1; #0B0007 on #FF8FCB ≈ 10:1 */
   :root { --black:#0B0007; --panel:#1A0511; --pink:#FF8FCB; --hot:#FF4FAE; --soft:#FFE3F1; --deep:#B8005A; }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
   html { scroll-behavior:smooth; }
   body {
     margin:0; min-height:100vh; color:var(--soft); text-align:center; overflow-x:hidden;
@@ -47,12 +48,12 @@
     transform:rotate(var(--tilt)); transition:transform .25s; }
   .card:hover, .card:focus-visible { transform:rotate(0) translateY(-14px); }
   .card:focus-visible { outline:4px solid var(--soft); outline-offset:6px; border-radius:14px; }
-  .card .inner { position:absolute; inset:0; }
   .face { position:absolute; inset:0; border-radius:12px; display:grid; place-items:center; border:3px solid var(--black); box-shadow:0 6px 14px #000a; animation:flipIn .4s ease-out; }
-  .back { background:repeating-linear-gradient(45deg,var(--hot) 0 8px,var(--pink) 8px 16px); font-size:2.4rem; color:var(--black); }
-  .front { background:var(--pink); color:var(--black); font-size:2.6rem; font-weight:bold; display:none; }
-  .card[aria-pressed="true"] .back { display:none; }
-  .card[aria-pressed="true"] .front { display:grid; }
+  .front { background:var(--pink); color:var(--black); font-size:2.6rem; font-weight:bold; }
+  .card[aria-pressed="true"] .front {
+    background:repeating-linear-gradient(45deg,var(--hot) 0 8px,var(--pink) 8px 16px);
+    border-color:var(--soft);
+  }
   .front::before, .front::after { content:attr(data-v); position:absolute; font-size:.9rem; }
   .front::before { top:6px; left:8px; } .front::after { bottom:6px; right:8px; transform:rotate(180deg); }
   .reveal-btn { margin-top:1.4rem; font:inherit; font-weight:bold; font-size:1.05rem; padding:.7rem 1.6rem; border-radius:999px; border:3px solid var(--pink);
@@ -60,6 +61,12 @@
   .reveal-btn:hover { background:var(--soft); }
   .reveal-btn:active { transform:translateY(3px); box-shadow:0 2px 0 var(--deep); }
   .reveal-btn:focus-visible { outline:4px solid var(--soft); outline-offset:4px; }
+  .reveal-btn:disabled { opacity:.65; cursor:not-allowed; }
+  .room-field { display:block; margin:.6rem auto 1rem; width:min(100%, 28rem); padding:.65rem; border:2px solid var(--pink); border-radius:8px;
+    background:var(--black); color:var(--soft); font:inherit; }
+  #leave { color:var(--pink); display:inline-block; margin-top:1.2rem; }
+  #results { padding:0; list-style:none; overflow-wrap:anywhere; }
+  #results li + li { margin-top:.5rem; }
 
   /* Graveyard */
   .yard { position:relative; margin-top:2.5rem; padding:1rem 1rem 0; display:flex; justify-content:center; align-items:flex-end; gap:clamp(.5rem,4vw,3rem); }
@@ -135,14 +142,28 @@
       </svg>
     </div>
     <h1>Ctrl Alt Deceased <small>Presents</small></h1>
-    <p class="tagline"><strong>Planning Poker</strong> is coming soon. Vote in secret, reveal together and <span class="rotator" id="rotator">estimate to die for</span></p>
+    <p class="tagline"><strong>Planning Poker</strong>: vote in secret, reveal together and <span class="rotator" id="rotator">estimate to die for</span></p>
   </section>
 
-  <section class="table" aria-labelledby="cardsHead">
-    <h2 id="cardsHead">Pick your card</h2>
-    <p>Choose a card to flip it. Or deal the whole hand at once.</p>
-    <div class="hand" id="hand"></div>
-    <button class="reveal-btn" id="reveal" type="button">Reveal all votes</button>
+  <section class="table" aria-labelledby="room-heading">
+    <h2 id="room-heading">Planning Poker room</h2>
+    <form id="join-form">
+      <label for="display-name">Display name</label>
+      <input class="room-field" id="display-name" name="display-name" required maxlength="32" autocomplete="nickname">
+      <button class="reveal-btn" id="join" type="submit">Create room</button>
+    </form>
+    <div id="room" hidden>
+      <label for="invite-link">Room link (share with your team)</label>
+      <input class="room-field" id="invite-link" type="url" readonly>
+      <p>Agree which ticket to estimate in your team chat or call.</p>
+      <p id="round-status" role="status"></p>
+      <div class="hand" id="hand" role="group" aria-label="Estimate cards" hidden></div>
+      <button class="reveal-btn" id="reveal" type="button" disabled hidden>Reveal all votes</button>
+      <ul id="results" aria-label="Revealed estimates" hidden></ul>
+    </div>
+    <p id="connection-status" role="status"></p>
+    <p id="room-error" role="alert"></p>
+    <a id="leave" href="./" hidden>Leave room</a>
   </section>
 
   <div class="yard" aria-hidden="true">
@@ -170,7 +191,7 @@
 </main>
 
 <footer>
-  <span class="badge">&#9760; Coming Soon &#9760;</span>
+  <span class="badge">&#9760; Planning Poker &#9760;</span>
   <p>Built by the Ctrl Alt Deceased team: Alex, Lee &amp; Emily</p>
 </footer>
 
@@ -186,25 +207,182 @@
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
 <script>
-  // Poker hand
-  const values = ['0', '1', '2', '3', '5', '8', '13', '\u2620'];
-  const tilts = [-9, -6, -3, -1, 1, 3, 6, 9];
+  const endpoint = 'wss://planning-poker-backend-ymq7.onrender.com/ws';
+  const roomPattern = /^[a-z0-9]{4,32}(?:-[a-z0-9]{4,32})*$/;
+  const roomLink = new URL(location.href);
+  const landingLink = new URL(location.pathname, location.href);
+  let roomId = roomLink.searchParams.get('room');
+  let socket, userId, state, selected, revealing;
+  const form = document.getElementById('join-form');
+  const nameInput = document.getElementById('display-name');
+  const join = document.getElementById('join');
+  const room = document.getElementById('room');
+  const invite = document.getElementById('invite-link');
+  const leave = document.getElementById('leave');
   const hand = document.getElementById('hand');
-  values.forEach((v, i) => {
-    const b = document.createElement('button');
-    b.className = 'card'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
-    b.style.setProperty('--tilt', tilts[i] + 'deg');
-    b.setAttribute('aria-label', v === '\u2620' ? 'Card: skull, I give up' : 'Card: ' + v + ' points');
-    b.innerHTML = '<span class="inner"><span class="face back" aria-hidden="true">\u2620</span><span class="face front" data-v="' + v + '" aria-hidden="true">' + v + '</span></span>';
-    b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'));
-    hand.appendChild(b);
+  const reveal = document.getElementById('reveal');
+  const results = document.getElementById('results');
+  const status = document.getElementById('round-status');
+  const connection = document.getElementById('connection-status');
+  const error = document.getElementById('room-error');
+
+  leave.href = landingLink.href;
+  if (roomId !== null) {
+    join.textContent = 'Join room';
+    leave.hidden = false;
+    leave.textContent = 'Start a new room';
+    if (roomId.length > 128 || !roomPattern.test(roomId)) {
+      error.textContent = 'This room link is invalid. Ask for a new link or start a new room.';
+      form.hidden = true;
+    }
+  }
+  invite.addEventListener('focus', () => invite.select());
+
+  const cards = ['1', '2', '3', '5', '8', '13', '21'].map((value, i) => {
+    const card = document.createElement('button');
+    card.className = 'card';
+    card.type = 'button';
+    card.style.setProperty('--tilt', `${(i - 3) * 2}deg`);
+    card.setAttribute('aria-label', `${value} ${value === '1' ? 'point' : 'points'}`);
+    const face = document.createElement('span');
+    face.className = 'face front';
+    face.dataset.v = value;
+    face.textContent = value;
+    face.setAttribute('aria-hidden', 'true');
+    card.append(face);
+    card.addEventListener('click', () => {
+      if (value !== selected && send({ type: 'vote', value })) {
+        selected = value;
+        render();
+      }
+    });
+    hand.append(card);
+    return { card, value };
   });
-  const cards = [...hand.children], reveal = document.getElementById('reveal');
-  let shown = false;
+
+  function send(message) {
+    if (socket?.readyState !== WebSocket.OPEN) {
+      error.textContent = 'Not connected. Rejoin to continue.';
+      return false;
+    }
+    error.textContent = '';
+    socket.send(JSON.stringify(message));
+    return true;
+  }
+
+  function render() {
+    const isHost = state.hostId === userId;
+    const voters = state.users.filter(user => user.id !== state.hostId);
+    const remaining = voters.filter(user => !user.hasVoted).length;
+    const hasVotes = state.users.some(user => user.hasVoted);
+    hand.hidden = isHost || state.revealed;
+    reveal.hidden = !isHost || state.revealed;
+    reveal.disabled = revealing || remaining > 0 || !hasVotes;
+    cards.forEach(({ card, value }) => card.setAttribute('aria-pressed', String(value === selected)));
+    results.hidden = !state.revealed;
+
+    if (state.revealed) {
+      status.textContent = 'Votes revealed. Estimates can no longer be changed.';
+      const entries = state.users.filter(user => Object.hasOwn(state.votes, user.id)).map(user => {
+        const row = document.createElement('li');
+        row.textContent = `${user.name}: ${state.votes[user.id]}`;
+        return row;
+      });
+      if (!entries.length) {
+        const row = document.createElement('li');
+        row.textContent = 'No estimates to show.';
+        entries.push(row);
+      }
+      results.replaceChildren(...entries);
+    } else if (isHost) {
+      status.textContent = !voters.length && !hasVotes
+        ? 'You are the facilitator. Share the room link to invite voters.'
+        : remaining > 0
+          ? `You are the facilitator. Waiting for ${remaining} more ${remaining === 1 ? 'vote' : 'votes'}.`
+          : 'You are the facilitator. Ready to reveal the estimates.';
+    } else {
+      status.textContent = selected
+        ? `Your selection: ${selected}. You can change it until the facilitator reveals the votes.`
+        : 'Pick a Fibonacci estimate. Only you can see your choice until the facilitator reveals the votes.';
+    }
+  }
+
   reveal.addEventListener('click', () => {
-    shown = !shown;
-    cards.forEach((c, i) => setTimeout(() => c.setAttribute('aria-pressed', String(shown)), i * 90));
-    reveal.textContent = shown ? 'Hide votes' : 'Reveal all votes';
+    if (send({ type: 'reveal' })) {
+      revealing = true;
+      render();
+    }
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = nameInput.value.trim();
+    if (!name) {
+      error.textContent = 'Enter a display name to continue.';
+      nameInput.focus();
+      return;
+    }
+
+    const creating = roomId === null;
+    const id = roomId ?? crypto.randomUUID().replaceAll('-', '');
+    const url = new URL(endpoint);
+    url.searchParams.set('room', id);
+    url.searchParams.set('name', name);
+    if (creating) url.searchParams.set('deck', 'fibonacci');
+
+    join.disabled = true;
+    connection.textContent = 'Connecting to the room…';
+    error.textContent = '';
+    const newSocket = new WebSocket(url);
+    socket = newSocket;
+    newSocket.addEventListener('message', event => {
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        error.textContent = 'Received an unreadable message from the room.';
+        return;
+      }
+      if (message.type === 'welcome') {
+        userId = message.userId;
+      } else if (message.type === 'state') {
+        if (!state) {
+          roomId = id;
+          roomLink.searchParams.set('room', roomId);
+          history.replaceState(null, '', roomLink);
+          invite.value = roomLink.href;
+          connection.textContent = '';
+          form.hidden = true;
+          room.hidden = false;
+          leave.hidden = false;
+          leave.textContent = 'Leave room';
+        }
+        if (message.revealed) {
+          revealing = false;
+          selected = undefined;
+        }
+        state = message;
+        render();
+      } else if (message.type === 'error') {
+        error.textContent = message.message;
+        revealing = false;
+        selected = undefined;
+        if (state) render();
+      }
+    });
+    newSocket.addEventListener('close', () => {
+      error.textContent = state
+        ? 'Disconnected. Rejoin as a new participant; your previous vote will not carry over.'
+        : 'Could not connect to the room. Check your connection and try again.';
+      state = userId = selected = socket = undefined;
+      revealing = false;
+      room.hidden = true;
+      results.replaceChildren();
+      connection.textContent = '';
+      form.hidden = false;
+      join.disabled = false;
+      join.textContent = roomId === null ? 'Create room' : 'Join room';
+    });
   });
 
   // Rotating tagline
