@@ -46,7 +46,7 @@ Ticket details and a separate opening step are not managed by the app. People wh
 
 ## Deployment
 
-The application is built as a static site and deployed to GitHub Pages.
+Pushes to `main` deploy only `index.html` to GitHub Pages using the [Pages workflow](.github/workflows/pages.yml). No build or test step runs in this workflow.
 
 ## How we work
 
