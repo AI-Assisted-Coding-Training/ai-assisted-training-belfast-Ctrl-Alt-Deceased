@@ -159,6 +159,7 @@
       <p id="round-status" role="status"></p>
       <div class="hand" id="hand" role="group" aria-label="Estimate cards" hidden></div>
       <button class="reveal-btn" id="reveal" type="button" disabled hidden>Reveal all votes</button>
+      <button class="reveal-btn" id="reset" type="button" disabled hidden>Reset votes</button>
       <ul id="results" aria-label="Revealed estimates" hidden></ul>
     </div>
     <p id="connection-status" role="status"></p>
@@ -212,7 +213,7 @@
   const roomLink = new URL(location.href);
   const landingLink = new URL(location.pathname, location.href);
   let roomId = roomLink.searchParams.get('room');
-  let socket, userId, state, selected, revealing;
+  let socket, userId, state, lastChoice, pendingAction;
   const form = document.getElementById('join-form');
   const nameInput = document.getElementById('display-name');
   const join = document.getElementById('join');
@@ -221,6 +222,7 @@
   const leave = document.getElementById('leave');
   const hand = document.getElementById('hand');
   const reveal = document.getElementById('reveal');
+  const reset = document.getElementById('reset');
   const results = document.getElementById('results');
   const status = document.getElementById('round-status');
   const connection = document.getElementById('connection-status');
@@ -251,8 +253,8 @@
     face.setAttribute('aria-hidden', 'true');
     card.append(face);
     card.addEventListener('click', () => {
-      if (value !== selected && send({ type: 'vote', value })) {
-        selected = value;
+      if (value !== currentSelection() && send({ type: 'vote', value })) {
+        lastChoice = value;
         render();
       }
     });
@@ -270,16 +272,25 @@
     return true;
   }
 
+  function currentSelection() {
+    // A reset snapshot can arrive while the next vote is still in flight.
+    return state.users.find(user => user.id === userId)?.hasVoted ? lastChoice : undefined;
+  }
+
   function render() {
+    const selected = currentSelection();
     const isHost = state.hostId === userId;
     const voters = state.users.filter(user => user.id !== state.hostId);
     const remaining = voters.filter(user => !user.hasVoted).length;
     const hasVotes = state.users.some(user => user.hasVoted);
     hand.hidden = isHost || state.revealed;
     reveal.hidden = !isHost || state.revealed;
-    reveal.disabled = revealing || remaining > 0 || !hasVotes;
+    reveal.disabled = !!pendingAction || remaining > 0 || !hasVotes;
+    reset.hidden = !isHost;
+    reset.disabled = !!pendingAction || (!state.revealed && !hasVotes);
     cards.forEach(({ card, value }) => card.setAttribute('aria-pressed', String(value === selected)));
     results.hidden = !state.revealed;
+    if (!state.revealed) results.replaceChildren();
 
     if (state.revealed) {
       status.textContent = 'Votes revealed. Estimates can no longer be changed.';
@@ -307,11 +318,17 @@
     }
   }
 
-  reveal.addEventListener('click', () => {
-    if (send({ type: 'reveal' })) {
-      revealing = true;
+  function requestRoundAction(type) {
+    if (send({ type })) {
+      pendingAction = type;
       render();
     }
+  }
+
+  reveal.addEventListener('click', () => requestRoundAction('reveal'));
+  reset.addEventListener('click', () => {
+    if (!state.revealed && !confirm('Discard all unrevealed votes and start a new round?')) return;
+    requestRoundAction('reset');
   });
 
   form.addEventListener('submit', event => {
@@ -357,16 +374,17 @@
           leave.hidden = false;
           leave.textContent = 'Leave room';
         }
-        if (message.revealed) {
-          revealing = false;
-          selected = undefined;
+        const cleared = !message.revealed && !message.users.some(user => user.hasVoted);
+        if ((pendingAction === 'reveal' && message.revealed) || (pendingAction === 'reset' && cleared)) {
+          pendingAction = undefined;
         }
+        if (message.revealed) lastChoice = undefined;
         state = message;
         render();
       } else if (message.type === 'error') {
         error.textContent = message.message;
-        revealing = false;
-        selected = undefined;
+        if (!pendingAction) lastChoice = undefined;
+        pendingAction = undefined;
         if (state) render();
       }
     });
@@ -374,8 +392,8 @@
       error.textContent = state
         ? 'Disconnected. Rejoin as a new participant; your previous vote will not carry over.'
         : 'Could not connect to the room. Check your connection and try again.';
-      state = userId = selected = socket = undefined;
-      revealing = false;
+      state = userId = lastChoice = socket = undefined;
+      pendingAction = undefined;
       room.hidden = true;
       results.replaceChildren();
       connection.textContent = '';
