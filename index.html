@@ -155,8 +155,21 @@
     <div id="room" hidden>
       <label for="invite-link">Room link (share with your team)</label>
       <input class="room-field" id="invite-link" type="url" readonly>
-      <p>Agree which ticket to estimate in your team chat or call.</p>
+      <form id="ticket-form" hidden>
+        <label for="ticket-number">Ticket number</label>
+        <input class="room-field" id="ticket-number" required maxlength="32">
+        <label for="ticket-name">Ticket name</label>
+        <input class="room-field" id="ticket-name" required maxlength="100">
+        <label for="ticket-description">Short description (optional)</label>
+        <input class="room-field" id="ticket-description" maxlength="300">
+        <button class="reveal-btn" id="open-voting" type="submit" disabled>Open voting</button>
+      </form>
+      <div id="ticket-view" hidden>
+        <h3 id="ticket-title"></h3>
+        <p id="ticket-desc"></p>
+      </div>
       <p id="round-status" role="status"></p>
+      <a id="new-session" href="./" hidden>Start a new session</a>
       <div class="hand" id="hand" role="group" aria-label="Estimate cards" hidden></div>
       <button class="reveal-btn" id="reveal" type="button" disabled hidden>Reveal all votes</button>
       <ul id="results" aria-label="Revealed estimates" hidden></ul>
@@ -207,7 +220,10 @@
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
 <script>
-  const endpoint = 'wss://planning-poker-backend-ymq7.onrender.com/ws';
+  let endpoint = 'wss://planning-poker-backend-ymq7.onrender.com/ws';
+  // Local-only override for testing against a mock backend.
+  const override = new URLSearchParams(location.search).get('backend');
+  if (override && ['localhost', '127.0.0.1'].includes(location.hostname)) endpoint = override;
   const roomPattern = /^[a-z0-9]{4,32}(?:-[a-z0-9]{4,32})*$/;
   const roomLink = new URL(location.href);
   const landingLink = new URL(location.pathname, location.href);
@@ -225,7 +241,18 @@
   const status = document.getElementById('round-status');
   const connection = document.getElementById('connection-status');
   const error = document.getElementById('room-error');
+  const ticketForm = document.getElementById('ticket-form');
+  const ticketNumber = document.getElementById('ticket-number');
+  const ticketName = document.getElementById('ticket-name');
+  const ticketDescription = document.getElementById('ticket-description');
+  const openVoting = document.getElementById('open-voting');
+  const ticketView = document.getElementById('ticket-view');
+  const ticketTitle = document.getElementById('ticket-title');
+  const ticketDesc = document.getElementById('ticket-desc');
+  const newSession = document.getElementById('new-session');
 
+  if (endpoint === override) landingLink.searchParams.set('backend', override);
+  newSession.href = landingLink.href;
   leave.href = landingLink.href;
   if (roomId !== null) {
     join.textContent = 'Join room';
@@ -272,12 +299,24 @@
 
   function render() {
     const isHost = state.hostId === userId;
-    const voters = state.users.filter(user => user.id !== state.hostId);
-    const remaining = voters.filter(user => !user.hasVoted).length;
+    const eligible = state.eligibleIds ?? [];
+    const open = Boolean(state.votingOpen);
+    const pending = state.users.filter(user => user.id !== state.hostId && eligible.includes(user.id) && !user.hasVoted).length;
     const hasVotes = state.users.some(user => user.hasVoted);
-    hand.hidden = isHost || state.revealed;
-    reveal.hidden = !isHost || state.revealed;
-    reveal.disabled = revealing || remaining > 0 || !hasVotes;
+    const emptyRound = open && !state.revealed && pending === 0 && !hasVotes;
+    const canVote = open && !state.revealed && !isHost && eligible.includes(userId);
+    hand.hidden = !canVote;
+    ticketForm.hidden = !(isHost && !open);
+    openVoting.disabled = state.users.length < 2 || !ticketNumber.value.trim() || !ticketName.value.trim();
+    ticketView.hidden = !state.ticket;
+    if (state.ticket) {
+      ticketTitle.textContent = `${state.ticket.number}: ${state.ticket.name}`;
+      ticketDesc.textContent = state.ticket.description || '';
+      ticketDesc.hidden = !state.ticket.description;
+    }
+    reveal.hidden = !isHost || !open || state.revealed;
+    reveal.disabled = revealing || pending > 0 || !hasVotes;
+    newSession.hidden = !(isHost && emptyRound);
     cards.forEach(({ card, value }) => card.setAttribute('aria-pressed', String(value === selected)));
     results.hidden = !state.revealed;
 
@@ -294,18 +333,37 @@
         entries.push(row);
       }
       results.replaceChildren(...entries);
+    } else if (isHost && !open) {
+      status.textContent = state.users.length < 2
+        ? 'You are the facilitator. Share the room link and wait for at least one participant to join, then enter the ticket details.'
+        : 'You are the facilitator. Enter the ticket number and name, then open voting.';
     } else if (isHost) {
-      status.textContent = !voters.length && !hasVotes
-        ? 'You are the facilitator. Share the room link to invite voters.'
-        : remaining > 0
-          ? `You are the facilitator. Waiting for ${remaining} more ${remaining === 1 ? 'vote' : 'votes'}.`
+      status.textContent = emptyRound
+        ? 'No eligible voters or estimates remain. Start a new session instead of revealing empty results.'
+        : pending > 0
+          ? `You are the facilitator. Waiting for ${pending} more ${pending === 1 ? 'vote' : 'votes'}.`
           : 'You are the facilitator. Ready to reveal the estimates.';
+    } else if (!open) {
+      status.textContent = 'Waiting for the facilitator to share a ticket and open voting.';
+    } else if (!canVote) {
+      status.textContent = 'Voting was already open when you joined, so you can watch but not vote.';
     } else {
       status.textContent = selected
         ? `Your selection: ${selected}. You can change it until the facilitator reveals the votes.`
         : 'Pick a Fibonacci estimate. Only you can see your choice until the facilitator reveals the votes.';
     }
   }
+
+  [ticketNumber, ticketName].forEach(input => input.addEventListener('input', () => state && render()));
+  ticketForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const ticket = {
+      number: ticketNumber.value.trim(),
+      name: ticketName.value.trim(),
+      description: ticketDescription.value.trim()
+    };
+    if (ticket.number && ticket.name) send({ type: 'openVoting', ticket });
+  });
 
   reveal.addEventListener('click', () => {
     if (send({ type: 'reveal' })) {
