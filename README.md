@@ -46,9 +46,11 @@ Ticket details and a separate opening step are not managed by the app. People wh
 
 ## Deployment
 
-Pushes to `main` deploy only `index.html` to GitHub Pages using the [Pages workflow](.github/workflows/pages.yml). No build or test step runs in this workflow.
+The application is built as a static site and deployed to GitHub Pages. Visit the [deployed site](https://ai-assisted-coding-training.github.io/ai-assisted-training-belfast-Ctrl-Alt-Deceased/).
 
 ## How we work
 
+- In Copilot Chat, say `Use story-test-review on this story` to flag unclear acceptance criteria, risks, and unknowns and get test scenarios linked to their sources. See the [story-test-review skill](.agents/skills/story-test-review/SKILL.md).
+- In Copilot Chat, say `Use ticket-to-pr to implement #7 and open a PR`. The [ticket-to-pr skill](.agents/skills/ticket-to-pr/SKILL.md) fetches the ticket, plans and implements it, runs checks, and opens a PR for your review without asking you to approve each step.
 - Build the entire application as a single HTML file containing all HTML, CSS, and JavaScript.
 - Do not use frameworks (such as React), build systems, bundlers, or preprocessors — use plain HTML, CSS, and vanilla JavaScript only.
