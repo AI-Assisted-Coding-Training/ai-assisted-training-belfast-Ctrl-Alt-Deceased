@@ -49,13 +49,18 @@
   .card:hover, .card:focus-visible { transform:rotate(0) translateY(-14px); }
   .card:focus-visible { outline:4px solid var(--soft); outline-offset:6px; border-radius:14px; }
   .face { position:absolute; inset:0; border-radius:12px; display:grid; place-items:center; border:3px solid var(--black); box-shadow:0 6px 14px #000a; animation:flipIn .4s ease-out; }
-  .front { background:var(--pink); color:var(--black); font-size:2.6rem; font-weight:bold; }
+  .front { background:repeating-linear-gradient(45deg,#0001 0 2px,transparent 2px 9px) var(--card-color); color:var(--black); font-weight:bold; }
   .card[aria-pressed="true"] .front {
-    background:repeating-linear-gradient(45deg,var(--hot) 0 8px,var(--pink) 8px 16px);
     border-color:var(--soft);
+    box-shadow:0 0 0 3px var(--hot),0 6px 14px #000a;
   }
   .front::before, .front::after { content:attr(data-v); position:absolute; font-size:.9rem; }
   .front::before { top:6px; left:8px; } .front::after { bottom:6px; right:8px; transform:rotate(180deg); }
+  .card-character { display:grid; justify-items:center; min-width:62px; padding:.25rem .25rem .5rem; border:2px solid currentColor;
+    border-radius:45%; background:#fff9; }
+  .card-number { font-size:2.15rem; line-height:1.1; }
+  .card-expression { width:32px; height:16px; }
+  .card:hover .card-expression, .card:focus-visible .card-expression { transform:rotate(-8deg); }
   .reveal-btn { margin-top:1.4rem; font:inherit; font-weight:bold; font-size:1.05rem; padding:.7rem 1.6rem; border-radius:999px; border:3px solid var(--pink);
     background:var(--pink); color:var(--black); cursor:pointer; box-shadow:0 5px 0 var(--deep); }
   .reveal-btn:hover { background:var(--soft); }
@@ -65,15 +70,27 @@
   .room-field { display:block; margin:.6rem auto 1rem; width:min(100%, 28rem); padding:.65rem; border:2px solid var(--pink); border-radius:8px;
     background:var(--black); color:var(--soft); font:inherit; }
   #leave { color:var(--pink); display:inline-block; margin-top:1.2rem; }
-  #participants, #results { padding:0; list-style:none; overflow-wrap:anywhere; }
-  #participants { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; }
-  #participants li { display:flex; align-items:center; gap:.5rem; max-width:100%; min-width:0; text-align:left;
-    padding:.3rem .6rem; border:1px solid var(--pink); border-radius:12px; }
-  .avatar { flex:none; display:grid; place-items:center; min-width:2rem; height:2rem; padding:0 .25rem;
-    border-radius:999px; background:var(--pink); color:var(--black); font-weight:bold; }
+  #results { padding:0; list-style:none; overflow-wrap:anywhere; }
   #agreement { color:var(--pink); font-weight:bold; }
   #agreement:empty { margin:0; }
   #results li + li { margin-top:.5rem; }
+  #room { position:relative; isolation:isolate; }
+  #ticket-watermark { position:absolute; inset:0; z-index:-1; display:grid; place-items:center; pointer-events:none; overflow:hidden;
+    overflow-wrap:anywhere; padding:1rem; color:#FF8FCB2B; font-size:clamp(2rem,10vw,6rem); font-weight:bold; }
+  #ticket-control small { display:block; margin-top:.2rem; }
+  .participants { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
+    gap:.75rem; margin:0 0 1.5rem; padding:0; list-style:none; }
+  .participant { min-width:0; padding:.75rem .4rem; border:1px solid var(--deep); border-radius:12px; background:#0B0007A6; overflow-wrap:anywhere; }
+  .participant-avatar { display:block; width:64px; height:72px; margin:0 auto .35rem; overflow:visible; color:var(--pink); }
+  .participant-avatar[data-portrait="1"] { color:#9EE9DD; }
+  .participant-avatar[data-portrait="2"] { color:#F9DB91; }
+  .participant-avatar [data-costume], .avatar-tears, .avatar-frown { display:none; }
+  [data-portrait="0"] [data-costume="0"], [data-portrait="1"] [data-costume="1"], [data-portrait="2"] [data-costume="2"],
+  [data-mood="overdue"] .avatar-tears, [data-mood="overdue"] .avatar-frown { display:inline; }
+  [data-mood="overdue"] .avatar-smile { display:none; }
+  [data-mood="overdue"] .participant-avatar { animation:stomp .65s steps(2) infinite alternate; }
+  [data-mood="voted"] .participant-avatar { animation:dance .55s ease-in-out 4 alternate; }
+  .participant-status { display:block; margin-top:.2rem; font-size:.85rem; }
 
   /* Graveyard */
   .yard { position:relative; margin-top:2.5rem; padding:1rem 1rem 0; display:flex; justify-content:center; align-items:flex-end; gap:clamp(.5rem,4vw,3rem); }
@@ -103,6 +120,16 @@
   @keyframes flame { from { transform:scale(1,1) rotate(-3deg); } to { transform:scale(.88,1.12) rotate(3deg); } }
   @keyframes drift { from { transform:translate(0,0) rotate(-4deg); } to { transform:translate(40px,-40px) rotate(5deg); } }
   @keyframes bob { 50% { transform:translateY(-25px); } }
+  @keyframes dance {
+    0% { transform:translateX(-8px) rotate(-13deg); }
+    50% { transform:translateY(-10px) rotate(0); }
+    100% { transform:translateX(8px) rotate(13deg); }
+  }
+  @keyframes stomp {
+    0% { transform:translateX(-9px) rotate(-9deg); }
+    50% { transform:translateY(-6px); }
+    100% { transform:translateX(9px) rotate(9deg); }
+  }
   @media (prefers-reduced-motion:reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     #sea.go { left:110vw; }
@@ -160,11 +187,17 @@
       <button class="reveal-btn" id="join" type="submit">Create room</button>
     </form>
     <div id="room" hidden>
+      <div id="ticket-watermark" aria-hidden="true"></div>
       <label for="invite-link">Room link (share with your team)</label>
       <input class="room-field" id="invite-link" type="url" readonly>
       <p>Agree which ticket to estimate in your team chat or call.</p>
+      <div id="ticket-control" hidden>
+        <label for="ticket-number">Ticket number</label>
+        <small id="ticket-help">This watermark is only visible on your screen.</small>
+        <input class="room-field" id="ticket-number" type="text" maxlength="24" autocomplete="off" aria-describedby="ticket-help">
+      </div>
       <p id="round-status" role="status"></p>
-      <ul id="participants" role="list" aria-label="Participants"></ul>
+      <ul class="participants" id="participants" role="list" aria-label="Room participants"></ul>
       <div class="hand" id="hand" role="group" aria-label="Estimate cards" hidden></div>
       <button class="reveal-btn" id="reveal" type="button" disabled hidden>Reveal all votes</button>
       <button class="reveal-btn" id="reset" type="button" disabled hidden>Reset votes</button>
@@ -205,6 +238,27 @@
   <p>Built by the Ctrl Alt Deceased team: Alex, Lee &amp; Emily</p>
 </footer>
 
+<template id="participant-template">
+  <li class="participant">
+    <svg class="participant-avatar" viewBox="0 0 64 72" aria-hidden="true">
+      <path d="M7 68V61C7 51 18 47 24 47h16c6 0 17 4 17 14v7z" fill="currentColor"/>
+      <path d="m18 51 14 17 14-17-14 6z" fill="#0B0007"/>
+      <path d="m26 55 6 3 6-3v8l-6-3-6 3z" fill="#FFE3F1"/>
+      <path d="M15 28a17 17 0 0 1 34 0c0 8-4 12-9 14v6H24v-6c-5-2-9-6-9-14z" fill="#FFE3F1" stroke="#0B0007" stroke-width="2"/>
+      <path data-costume="0" d="M13 21c-6-1-4-7 2-8l6 1C22 5 31 5 38 11l9-8c4 7 0 12-6 14 7 0 12 3 10 6-4 5-31 0-38-2z" fill="currentColor" stroke="#0B0007" stroke-width="2"/>
+      <path data-costume="1" d="M13 21h38v5H13zM20 21l-2-15h28l-2 15z" fill="currentColor" stroke="#0B0007" stroke-width="2"/>
+      <path data-costume="2" d="M13 23c-7-10 5-18 17-17 13 0 23 5 22 17-7 4-10-4-20-4s-13 8-19 4z" fill="currentColor" stroke="#0B0007" stroke-width="2"/>
+      <ellipse cx="24" cy="31" rx="3" ry="4" fill="#0B0007"/>
+      <ellipse cx="40" cy="31" rx="3" ry="4" fill="#0B0007"/>
+      <path class="avatar-smile" d="M28 40q4 5 8 0" fill="none" stroke="#0B0007" stroke-width="2" stroke-linecap="round"/>
+      <path class="avatar-frown" d="M28 43q4-6 8 0" fill="none" stroke="#0B0007" stroke-width="2" stroke-linecap="round"/>
+      <path class="avatar-tears" d="M22 35q-8 9-2 11 6 0 2-11m20 0q8 9 2 11-6 0-2-11" fill="#329BD9"/>
+    </svg>
+    <strong class="participant-name"></strong>
+    <span class="participant-status"></span>
+  </li>
+</template>
+
 <svg id="sea" viewBox="0 0 160 110" aria-hidden="true">
   <g stroke="#FF8FCB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path d="M70 48L40 20L14 40L8 62M72 55L36 48L10 72L6 96M72 62L36 78L16 100L18 108M75 68L52 96L44 108"/>
@@ -223,6 +277,7 @@
   const landingLink = new URL(location.pathname, location.href);
   let roomId = roomLink.searchParams.get('room');
   let socket, userId, state, lastChoice, pendingAction;
+  let waitingFor, waitTimer, overdue = false;
   const form = document.getElementById('join-form');
   const nameInput = document.getElementById('display-name');
   const join = document.getElementById('join');
@@ -230,9 +285,15 @@
   const invite = document.getElementById('invite-link');
   const leave = document.getElementById('leave');
   const hand = document.getElementById('hand');
+  const participants = document.getElementById('participants');
+  const participantTemplate = document.getElementById('participant-template');
+  const participantTiles = new Map();
+  const portraits = ['Cora Pearl', 'Catherine Walters', "Blanche d'Antigny"];
+  const ticketControl = document.getElementById('ticket-control');
+  const ticketNumber = document.getElementById('ticket-number');
+  const ticketWatermark = document.getElementById('ticket-watermark');
   const reveal = document.getElementById('reveal');
   const reset = document.getElementById('reset');
-  const participants = document.getElementById('participants');
   const agreement = document.getElementById('agreement');
   const results = document.getElementById('results');
   const status = document.getElementById('round-status');
@@ -250,17 +311,27 @@
     }
   }
   invite.addEventListener('focus', () => invite.select());
+  ticketNumber.addEventListener('input', () => {
+    ticketWatermark.textContent = ticketNumber.value.trim();
+  });
 
+  const cardColors = ['#FF8FCB', '#FFC78E', '#FDE395', '#B6EDA2', '#95E8DC', '#A9CEFF', '#DDB6FF'];
   const cards = ['1', '2', '3', '5', '8', '13', '21'].map((value, i) => {
     const card = document.createElement('button');
     card.className = 'card';
     card.type = 'button';
     card.style.setProperty('--tilt', `${(i - 3) * 2}deg`);
+    card.style.setProperty('--card-color', cardColors[i]);
     card.setAttribute('aria-label', `${value} ${value === '1' ? 'point' : 'points'}`);
     const face = document.createElement('span');
     face.className = 'face front';
     face.dataset.v = value;
-    face.textContent = value;
+    face.innerHTML = `<span class="card-character"><span class="card-number"></span>
+      <svg class="card-expression" viewBox="0 0 32 16">
+        <circle cx="7" cy="5" r="2.5"/><circle cx="25" cy="5" r="2.5"/>
+        <path d="M12 9q4 7 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg></span>`;
+    face.querySelector('.card-number').textContent = value;
     face.setAttribute('aria-hidden', 'true');
     card.append(face);
     card.addEventListener('click', () => {
@@ -288,29 +359,6 @@
     return state.users.find(user => user.id === userId)?.hasVoted ? lastChoice : undefined;
   }
 
-  function renderParticipants() {
-    participants.replaceChildren(...state.users.map(user => {
-      const row = document.createElement('li');
-      const avatar = document.createElement('span');
-      avatar.className = 'avatar';
-      avatar.setAttribute('aria-hidden', 'true');
-      const words = user.name.split(/\s+/);
-      avatar.textContent = words.slice(0, 2).map(word => [...word][0]).join('').toUpperCase();
-      const label = document.createElement('span');
-      const isFacilitator = user.id === state.hostId;
-      const name = user.id === userId ? `${user.name} (you)` : user.name;
-      let progress = '';
-      if (isFacilitator) {
-        progress = !state.revealed && user.hasVoted ? 'Facilitator (voted)' : 'Facilitator';
-      } else if (!state.revealed) {
-        progress = user.hasVoted ? 'Voted' : 'Still to vote';
-      }
-      label.textContent = progress ? `${name} - ${progress}` : name;
-      row.append(avatar, label);
-      return row;
-    }));
-  }
-
   function updateAgreement(nextState) {
     if (!nextState.revealed) {
       if (agreement.textContent) agreement.textContent = '';
@@ -323,19 +371,72 @@
     }
   }
 
+  function watchLastVoter(id) {
+    if (waitingFor === id) return;
+    clearTimeout(waitTimer);
+    waitingFor = id;
+    overdue = false;
+    if (id === undefined) return;
+    waitTimer = setTimeout(() => {
+      overdue = true;
+      renderParticipants();
+    }, 20_000);
+  }
+
+  function renderParticipants() {
+    const activeIds = new Set(state.users.map(user => user.id));
+    for (const [id, tile] of participantTiles) {
+      if (!activeIds.has(id)) {
+        tile.item.remove();
+        participantTiles.delete(id);
+      }
+    }
+
+    for (const user of state.users) {
+      let tile = participantTiles.get(user.id);
+      if (!tile) {
+        const item = participantTemplate.content.firstElementChild.cloneNode(true);
+        const avatar = item.querySelector('.participant-avatar');
+        let hash = 0;
+        for (const character of user.id) hash = (Math.imul(31, hash) + character.codePointAt(0)) >>> 0;
+        const portrait = hash % portraits.length;
+        avatar.dataset.portrait = portrait;
+        item.title = `Victorian portrait inspired by ${portraits[portrait]}`;
+        tile = { item, name: item.querySelector('.participant-name'), status: item.querySelector('.participant-status'), hasVoted: user.hasVoted };
+        participantTiles.set(user.id, tile);
+        participants.append(item);
+      }
+
+      const facilitator = user.id === state.hostId;
+      const late = !facilitator && overdue && user.id === waitingFor;
+      const label = `${user.name}${user.id === userId ? ' (you)' : ''}`;
+      const voteStatus = user.hasVoted ? 'Voted' : state.revealed ? 'No vote' : late ? 'Waiting over 20 seconds' : 'Waiting to vote';
+      tile.name.textContent = label;
+      tile.status.textContent = facilitator ? (user.hasVoted ? 'Facilitator / Voted' : 'Facilitator') : voteStatus;
+      // Keep the dance class on repeated snapshots so vote edits don't restart it.
+      if (user.hasVoted && !tile.hasVoted) tile.item.dataset.mood = 'voted';
+      else if (!user.hasVoted) tile.item.dataset.mood = late ? 'overdue' : '';
+      tile.hasVoted = user.hasVoted;
+    }
+  }
+
   function render() {
     const selected = currentSelection();
     const isHost = state.hostId === userId;
     const voters = state.users.filter(user => user.id !== state.hostId);
-    const remaining = voters.filter(user => !user.hasVoted).length;
+    const waiting = voters.filter(user => !user.hasVoted);
+    const remaining = waiting.length;
     const hasVotes = state.users.some(user => user.hasVoted);
+    watchLastVoter(!state.revealed && remaining === 1 ? waiting[0].id : undefined);
+    renderParticipants();
+    ticketControl.hidden = !isHost;
+    if (!isHost) clearTicket();
     hand.hidden = isHost || state.revealed;
     reveal.hidden = !isHost || state.revealed;
     reveal.disabled = !!pendingAction || remaining > 0 || !hasVotes;
     reset.hidden = !isHost;
     reset.disabled = !!pendingAction || (!state.revealed && !hasVotes);
     cards.forEach(({ card, value }) => card.setAttribute('aria-pressed', String(value === selected)));
-    renderParticipants();
     results.hidden = !state.revealed;
     if (!state.revealed) results.replaceChildren();
 
@@ -363,6 +464,11 @@
         ? `Your selection: ${selected}. You can change it until the facilitator reveals the votes.`
         : 'Pick a Fibonacci estimate. Only you can see your choice until the facilitator reveals the votes.';
     }
+  }
+
+  function clearTicket() {
+    ticketNumber.value = '';
+    ticketWatermark.textContent = '';
   }
 
   function requestRoundAction(type) {
@@ -422,6 +528,9 @@
           leave.textContent = 'Leave room';
         }
         const cleared = !message.revealed && !message.users.some(user => user.hasVoted);
+        if (cleared && message.users.some(user => participantTiles.get(user.id)?.hasVoted)) {
+          watchLastVoter(undefined);
+        }
         if ((pendingAction === 'reveal' && message.revealed) || (pendingAction === 'reset' && cleared)) {
           pendingAction = undefined;
         }
@@ -442,8 +551,11 @@
         : 'Could not connect to the room. Check your connection and try again.';
       state = userId = lastChoice = socket = undefined;
       pendingAction = undefined;
-      room.hidden = true;
+      watchLastVoter(undefined);
+      participantTiles.clear();
       participants.replaceChildren();
+      clearTicket();
+      room.hidden = true;
       results.replaceChildren();
       agreement.textContent = '';
       connection.textContent = '';
