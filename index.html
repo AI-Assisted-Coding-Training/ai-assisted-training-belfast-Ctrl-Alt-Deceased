@@ -65,7 +65,14 @@
   .room-field { display:block; margin:.6rem auto 1rem; width:min(100%, 28rem); padding:.65rem; border:2px solid var(--pink); border-radius:8px;
     background:var(--black); color:var(--soft); font:inherit; }
   #leave { color:var(--pink); display:inline-block; margin-top:1.2rem; }
-  #results { padding:0; list-style:none; overflow-wrap:anywhere; }
+  #participants, #results { padding:0; list-style:none; overflow-wrap:anywhere; }
+  #participants { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; }
+  #participants li { display:flex; align-items:center; gap:.5rem; max-width:100%; min-width:0; text-align:left;
+    padding:.3rem .6rem; border:1px solid var(--pink); border-radius:12px; }
+  .avatar { flex:none; display:grid; place-items:center; min-width:2rem; height:2rem; padding:0 .25rem;
+    border-radius:999px; background:var(--pink); color:var(--black); font-weight:bold; }
+  #agreement { color:var(--pink); font-weight:bold; }
+  #agreement:empty { margin:0; }
   #results li + li { margin-top:.5rem; }
 
   /* Graveyard */
@@ -157,10 +164,12 @@
       <input class="room-field" id="invite-link" type="url" readonly>
       <p>Agree which ticket to estimate in your team chat or call.</p>
       <p id="round-status" role="status"></p>
+      <ul id="participants" role="list" aria-label="Participants"></ul>
       <div class="hand" id="hand" role="group" aria-label="Estimate cards" hidden></div>
       <button class="reveal-btn" id="reveal" type="button" disabled hidden>Reveal all votes</button>
       <button class="reveal-btn" id="reset" type="button" disabled hidden>Reset votes</button>
       <ul id="results" aria-label="Revealed estimates" hidden></ul>
+      <p id="agreement" role="status" aria-atomic="true"></p>
     </div>
     <p id="connection-status" role="status"></p>
     <p id="room-error" role="alert"></p>
@@ -223,6 +232,8 @@
   const hand = document.getElementById('hand');
   const reveal = document.getElementById('reveal');
   const reset = document.getElementById('reset');
+  const participants = document.getElementById('participants');
+  const agreement = document.getElementById('agreement');
   const results = document.getElementById('results');
   const status = document.getElementById('round-status');
   const connection = document.getElementById('connection-status');
@@ -277,6 +288,41 @@
     return state.users.find(user => user.id === userId)?.hasVoted ? lastChoice : undefined;
   }
 
+  function renderParticipants() {
+    participants.replaceChildren(...state.users.map(user => {
+      const row = document.createElement('li');
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      const words = user.name.split(/\s+/);
+      avatar.textContent = words.slice(0, 2).map(word => [...word][0]).join('').toUpperCase();
+      const label = document.createElement('span');
+      const isFacilitator = user.id === state.hostId;
+      const name = user.id === userId ? `${user.name} (you)` : user.name;
+      let progress = '';
+      if (isFacilitator) {
+        progress = !state.revealed && user.hasVoted ? 'Facilitator (voted)' : 'Facilitator';
+      } else if (!state.revealed) {
+        progress = user.hasVoted ? 'Voted' : 'Still to vote';
+      }
+      label.textContent = progress ? `${name} - ${progress}` : name;
+      row.append(avatar, label);
+      return row;
+    }));
+  }
+
+  function updateAgreement(nextState) {
+    if (!nextState.revealed) {
+      if (agreement.textContent) agreement.textContent = '';
+    } else if (state?.revealed === false) {
+      // Only the reveal transition can announce agreement; later snapshots can lose votes.
+      const votes = Object.values(nextState.votes);
+      if (votes.length >= 2 && votes.every(vote => vote === votes[0])) {
+        agreement.textContent = `Agreement at reveal: all ${votes.length} estimates matched (${votes[0]}).`;
+      }
+    }
+  }
+
   function render() {
     const selected = currentSelection();
     const isHost = state.hostId === userId;
@@ -289,6 +335,7 @@
     reset.hidden = !isHost;
     reset.disabled = !!pendingAction || (!state.revealed && !hasVotes);
     cards.forEach(({ card, value }) => card.setAttribute('aria-pressed', String(value === selected)));
+    renderParticipants();
     results.hidden = !state.revealed;
     if (!state.revealed) results.replaceChildren();
 
@@ -379,6 +426,7 @@
           pendingAction = undefined;
         }
         if (message.revealed) lastChoice = undefined;
+        updateAgreement(message);
         state = message;
         render();
       } else if (message.type === 'error') {
@@ -395,7 +443,9 @@
       state = userId = lastChoice = socket = undefined;
       pendingAction = undefined;
       room.hidden = true;
+      participants.replaceChildren();
       results.replaceChildren();
+      agreement.textContent = '';
       connection.textContent = '';
       form.hidden = false;
       join.disabled = false;
