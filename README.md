@@ -27,6 +27,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 2. Share the room link. Teammates enter their names and choose **Join room**.
 3. Agree on the ticket in your team chat or call. Anyone in the room except the facilitator can choose and change a private Fibonacci estimate before reveal.
 4. The facilitator can reveal when all connected voters have voted and at least one estimate remains. If the facilitator leaves, the backend promotes the longest-connected participant; their existing vote still counts, but they can no longer vote.
+5. The facilitator can choose **Reset votes** to start another round in the same room. Discarding unrevealed votes requires confirmation. Once the reset is confirmed by the server, participants can vote again immediately.
 
 Ticket details and a separate opening step are not managed by the app. People who join before reveal can vote. Rejoining creates a fresh participant.
 
