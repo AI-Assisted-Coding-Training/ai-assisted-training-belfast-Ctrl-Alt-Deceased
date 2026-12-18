@@ -9,7 +9,7 @@ Emily
 
 ## Overview
 
-- **Frontend** — this repository. A static web application, deployed to GitHub Pages.
+- **Frontend** — this repository. A static web application, deployed to GitHub Pages: https://ai-assisted-coding-training.github.io/ai-assisted-training-belfast-Ctrl-Alt-Deceased/
 - **Backend** — an existing service, maintained separately. The frontend talks to it over WebSocket as described in the [API contract](docs/api-contract.md).
 - **Scope** — features, UI and behaviour are defined in the project backlog. Epics, stories and acceptance criteria are the source of truth for what the application does.
 
@@ -20,6 +20,15 @@ Emily
 - Any modern web browser
 
 Preflight check: Copilot Chat must reply to `Hello`.
+
+## Running a room
+
+1. Open the deployed site, enter a display name, and choose **Create room**.
+2. Share the room link. Teammates enter their names and choose **Join room**.
+3. Agree on the ticket in your team chat or call. Anyone in the room except the facilitator can choose and change a private Fibonacci estimate before reveal.
+4. The facilitator can reveal when all connected voters have voted and at least one estimate remains. If the facilitator leaves, the backend promotes the longest-connected participant; their existing vote still counts, but they can no longer vote.
+
+Ticket details and a separate opening step are not managed by the app. People who join before reveal can vote. Rejoining creates a fresh participant.
 
 ## Getting started
 
