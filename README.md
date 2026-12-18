@@ -24,7 +24,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 ## Running a room
 
 1. Open the deployed site, enter a display name, and choose **Create room**.
-2. Share the room link, or choose **Show join QR code** as the facilitator and let teammates scan it with their phone cameras. Either way, they enter their names and choose **Join room**. The QR code is generated in the browser without sending the room link to a QR service.
+2. Share the room link, or choose **Show join QR code** as the facilitator. Teammates can scan it from your screen, or you can send it with **Share QR code** in browsers that support image sharing. Use **Download PNG** to save the QR code and attach it in your team chat. Teammates open the link, enter their names, and choose **Join room**. The QR code is generated in the browser without sending the room link to a QR service.
 3. Agree on the ticket in your team chat or call. The facilitator can enter a ticket number as a background watermark on their own screen. It isn't shared or saved. Anyone in the room except the facilitator can choose and change a private Fibonacci estimate before reveal.
 4. The facilitator can reveal when all connected voters have voted and at least one estimate remains. If the facilitator leaves, the backend promotes the longest-connected participant; their existing vote still counts, but they can no longer vote.
 5. If at least two estimates were revealed and all match, everyone present sees a silent agreement notice. It stays for that round even if someone leaves. People who join after reveal can see the current results but do not get the notice.

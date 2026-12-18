@@ -75,6 +75,9 @@
   #invite-qr::backdrop { background:#000b; }
   #invite-qr h3 { margin-top:0; }
   #qr-image { display:block; width:100%; height:auto; margin:auto; }
+  #qr-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.75rem; margin-top:1.4rem; }
+  #qr-actions .reveal-btn { margin:0; text-decoration:none; }
+  #qr-share-status:empty { margin:0; }
   #leave { color:var(--pink); display:inline-block; margin-top:1.2rem; }
   #results { padding:0; list-style:none; overflow-wrap:anywhere; }
   #agreement { color:var(--pink); font-weight:bold; }
@@ -204,7 +207,10 @@
           <rect width="100%" height="100%" fill="white"/>
           <path fill="black"/>
         </svg>
-        <form method="dialog">
+        <p id="qr-share-status" role="status"></p>
+        <form id="qr-actions" method="dialog">
+          <button class="reveal-btn" id="share-qr" type="button" hidden>Share QR code</button>
+          <a class="reveal-btn" id="download-qr" download="planning-poker-join.png" hidden>Download PNG</a>
           <button class="reveal-btn" type="submit" autofocus>Close</button>
         </form>
       </dialog>
@@ -305,6 +311,10 @@
   const qrDialog = document.getElementById('invite-qr');
   const qrHelp = document.getElementById('qr-help');
   const qrImage = document.getElementById('qr-image');
+  const shareQr = document.getElementById('share-qr');
+  const downloadQr = document.getElementById('download-qr');
+  const qrShareStatus = document.getElementById('qr-share-status');
+  let qrFile;
   const leave = document.getElementById('leave');
   const hand = document.getElementById('hand');
   const participants = document.getElementById('participants');
@@ -339,14 +349,64 @@
     qrHelp.textContent = matrix
       ? 'Scan with your phone camera, then enter your display name.'
       : 'This room link is too long for a QR code. Share the room link instead.';
+    qrFile = undefined;
+    qrShareStatus.textContent = '';
+    shareQr.hidden = true;
+    shareQr.disabled = false;
+    downloadQr.hidden = true;
+    downloadQr.removeAttribute('href');
     if (matrix) {
       const size = matrix.length + 8;
-      qrImage.setAttribute('viewBox', `0 0 ${size} ${size}`);
-      qrImage.querySelector('path').setAttribute('d', matrix.map((row, y) => row.map(
+      const path = matrix.map((row, y) => row.map(
         (dark, x) => dark ? `M${x + 4},${y + 4}h1v1h-1z` : ''
-      ).join('')).join(''));
+      ).join('')).join('');
+      qrImage.setAttribute('viewBox', `0 0 ${size} ${size}`);
+      qrImage.querySelector('path').setAttribute('d', path);
+      prepareQrSharing(path, size);
     }
     qrDialog.showModal();
+  });
+  function prepareQrSharing(path, size) {
+    const scale = 8;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size * scale;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = 'white';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.scale(scale, scale);
+      context.fillStyle = 'black';
+      context.fill(new Path2D(path));
+      const png = canvas.toDataURL('image/png');
+      if (png !== 'data:,') {
+        downloadQr.href = png;
+        downloadQr.hidden = false;
+        if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+          const bytes = Uint8Array.from(atob(png.split(',')[1]), char => char.charCodeAt(0));
+          const file = new File([bytes], downloadQr.download, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            qrFile = file;
+            shareQr.hidden = false;
+          }
+        }
+        return;
+      }
+    }
+    qrShareStatus.textContent = 'Could not export the QR code. Share the room link instead.';
+  }
+  shareQr.addEventListener('click', async () => {
+    const file = qrFile;
+    shareQr.disabled = true;
+    qrShareStatus.textContent = '';
+    try {
+      await navigator.share({ files: [file] });
+    } catch (error) {
+      if (error.name !== 'AbortError' && qrDialog.open && qrFile === file) {
+        qrShareStatus.textContent = 'Could not share the QR code. Download the PNG instead.';
+      }
+    } finally {
+      if (qrFile === file) shareQr.disabled = false;
+    }
   });
   qrDialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
